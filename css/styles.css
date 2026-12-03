@@ -15,7 +15,7 @@ html, body {
     width: 100%;
     height: 100vh;
 
-    background-image: url("./images/weverse_4-337863427.jpeg");
+    background-image: url("../images/hana.jpeg");
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
@@ -35,6 +35,11 @@ html, body {
     text-align: center;
     margin-bottom: 50px;
 }
+
+.hero h1 {
+    font-size: 64px;
+}
+
 /* 写真ページ全体 */
 .photo-page {
     color: #141414;
@@ -148,7 +153,7 @@ html, body {
     margin-bottom: 40px;
 
     /* 背景画像 */
-    background-image: url("./images/weverse_4-337863427.jpeg");
+    background-image: url("../images/hana.jpeg");
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;

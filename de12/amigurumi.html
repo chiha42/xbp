@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>編み図メーカー</title>
+    <link rel="stylesheet" href="./css/style.css">
+    <style>
+        .generator {
+            max-width: 760px;
+            margin: 0 auto;
+            padding: 28px;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.94);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+        }
+
+        .generator h1 {
+            margin-top: 0;
+            text-align: center;
+        }
+
+        .generator-intro {
+            line-height: 1.7;
+        }
+
+        .generator label {
+            display: block;
+            margin: 18px 0 6px;
+            font-weight: 700;
+        }
+
+        .generator input,
+        .generator textarea {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #777;
+            border-radius: 8px;
+            font: inherit;
+        }
+
+        .generator textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .design-field {
+            margin: 18px 0 0;
+            padding: 0;
+            border: 0;
+        }
+
+        .design-field legend {
+            padding: 0;
+            font-weight: 700;
+        }
+
+        .image-preview-wrap {
+            margin-top: 12px;
+            text-align: center;
+        }
+
+        .image-preview-wrap[hidden] {
+            display: none;
+        }
+
+        .image-preview {
+            display: block;
+            max-width: 100%;
+            max-height: 320px;
+            margin: 0 auto;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+
+        .generator button {
+            display: block;
+            margin: 22px auto 0;
+            padding: 12px 24px;
+            border: 0;
+            border-radius: 8px;
+            background: #394d3e;
+            color: #fff;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .generator .secondary-button {
+            margin: 10px auto 0;
+            padding: 8px 14px;
+            background: #6b6259;
+        }
+
+        .generator button:disabled {
+            cursor: wait;
+            opacity: 0.65;
+        }
+
+        .notice {
+            margin-top: 24px;
+            padding: 12px;
+            border-left: 4px solid #8a7355;
+            background: #f5f0e9;
+            line-height: 1.6;
+        }
+
+        #status {
+            min-height: 1.5em;
+            margin: 18px 0 0;
+            text-align: center;
+        }
+
+        #result {
+            margin-top: 16px;
+            padding: 20px;
+            border-radius: 10px;
+            background: #fff;
+            line-height: 1.7;
+        }
+
+        #result[hidden] {
+            display: none;
+        }
+
+        .result-section + .result-section {
+            margin-top: 24px;
+            padding-top: 16px;
+            border-top: 1px solid #ddd;
+        }
+
+        .assembly-preview,
+        .part-stitch-chart {
+            display: block;
+            width: 100%;
+            height: auto;
+            margin: 0 auto;
+            background: #fff;
+        }
+
+        .assembly-preview {
+            max-width: 560px;
+            border: 1px solid #ddd;
+            border-radius: 12px;
+        }
+
+        .assembly-part-key {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            margin-right: 8px;
+            border: 1px solid #302a25;
+            border-radius: 50%;
+            vertical-align: -1px;
+        }
+
+        .chart-legend {
+            text-align: center;
+        }
+
+        .part-card {
+            margin-top: 20px;
+            padding: 18px;
+            border: 1px solid #ddd;
+            border-radius: 12px;
+        }
+
+        .part-card h4 {
+            margin-top: 0;
+        }
+
+        .part-stitch-chart {
+            max-width: 520px;
+        }
+
+        .part-instructions li {
+            margin-bottom: 8px;
+            overflow-wrap: anywhere;
+            white-space: pre-line;
+        }
+
+        .estimate-table {
+            width: 100%;
+            border-collapse: collapse;
+            overflow-wrap: anywhere;
+        }
+
+        .estimate-table th,
+        .estimate-table td {
+            padding: 8px;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        .yarn-color {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            margin-right: 6px;
+            border: 1px solid #302a25;
+            vertical-align: -2px;
+        }
+
+        .estimate-note {
+            font-size: 0.9rem;
+        }
+
+        .back-link {
+            display: block;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+
+            .generator {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg"></div>
+    <main class="container">
+        <section class="generator">
+            <h1>編み図メーカー</h1>
+            <p class="generator-intro">作りたいものとデザイン文、参考画像から、完成イメージと、実際に編めることを確認したかぎ針編み図を提案します。</p>
+
+            <form id="pattern-form">
+                <label for="item">作りたいもの</label>
+                <input id="item" name="item" type="text" maxlength="80" placeholder="例：小さな動物のあみぐるみ、肩掛けバッグ" required>
+
+                <fieldset class="design-field">
+                    <legend>デザイン</legend>
+                    <label for="design">デザインの希望（任意）</label>
+                    <textarea id="design" name="design" maxlength="4000" placeholder="例：丸みのある形、淡い色で、初心者向け。参考画像を使う場合は、特に再現したい色や形も書けます。"></textarea>
+
+                    <label for="reference-image">参考画像（任意・JPEG/PNG/WebP、8MBまで）</label>
+                    <input id="reference-image" name="reference-image" type="file" accept="image/jpeg,image/png,image/webp">
+                    <div id="image-preview-wrap" class="image-preview-wrap" hidden>
+                        <img id="image-preview" class="image-preview" alt="アップロードする参考画像のプレビュー">
+                        <button id="remove-image-button" class="secondary-button" type="button">画像を削除</button>
+                    </div>
+                </fieldset>
+
+                <button id="generate-button" type="submit">かぎ針編み図を作る</button>
+            </form>
+
+            <p class="notice">
+                OpenAI APIで編み図を生成します。入力文と参考画像はローカルサーバー経由でOpenAIに送信され、画像は保存されません。APIキーはサーバー環境変数で管理し、ブラウザーには渡しません。完成サイズ・毛糸量・制作時間は推定値です。編み図は試し編みで確認してください。
+            </p>
+
+            <p id="status" role="status" aria-live="polite"></p>
+            <div id="result" hidden>
+                <h2 id="result-title"></h2>
+                <p id="preview-description"></p>
+
+                <section id="preview-section" class="result-section">
+                    <h3>完成イメージ（パーツ配置図）</h3>
+                    <svg id="assembly-preview" class="assembly-preview" viewBox="0 0 100 100" width="560" height="560" role="img" aria-label="編み上がりの組み立てイメージ"></svg>
+                    <ol id="assembly-parts"></ol>
+                </section>
+
+                <section class="result-section">
+                    <h3>完成サイズ（推定）</h3>
+                    <ul id="dimensions"></ul>
+                    <p id="dimension-estimate" class="estimate-note"></p>
+                </section>
+
+                <section class="result-section">
+                    <h3>パーツごとの編み図</h3>
+                    <div id="parts"></div>
+                </section>
+
+                <section class="result-section">
+                    <h3>毛糸（種類・使用量の推定）</h3>
+                    <table class="estimate-table">
+                        <thead>
+                            <tr>
+                                <th>色</th>
+                                <th>用途</th>
+                                <th>種類・太さ</th>
+                                <th>必要量</th>
+                            </tr>
+                        </thead>
+                        <tbody id="yarns"></tbody>
+                    </table>
+                </section>
+
+                <section class="result-section">
+                    <h3>必要な道具</h3>
+                    <ul id="tools"></ul>
+                </section>
+
+                <section class="result-section">
+                    <h3>制作時間（推定）</h3>
+                    <p id="time-estimate"></p>
+                </section>
+
+                <section class="result-section">
+                    <h3>組み立て方</h3>
+                    <ul id="assembly-steps"></ul>
+                </section>
+
+                <section class="result-section">
+                    <h3>注意点</h3>
+                    <ul id="notes"></ul>
+                </section>
+            </div>
+            <a class="back-link" href="./index.html">デザイン演習Ⅰ・Ⅱに戻る</a>
+        </section>
+    </main>
+
+    <script>
+        const form = document.querySelector("#pattern-form");
+        const itemInput = document.querySelector("#item");
+        const designInput = document.querySelector("#design");
+        const imageInput = document.querySelector("#reference-image");
+        const imagePreviewWrap = document.querySelector("#image-preview-wrap");
+        const imagePreview = document.querySelector("#image-preview");
+        const removeImageButton = document.querySelector("#remove-image-button");
+        const button = document.querySelector("#generate-button");
+        const status = document.querySelector("#status");
+        const result = document.querySelector("#result");
+        const maxImageBytes = 8 * 1024 * 1024;
+        let selectedImageDataUrl = "";
+        const stitchTypes = {
+            sc: { symbol: "×", name: "細編み" },
+            hdc: { symbol: "T", name: "中長編み" },
+            dc: { symbol: "F", name: "長編み" },
+            tr: { symbol: "F+", name: "長々編み" },
+            slst: { symbol: "・", name: "引き抜き編み" },
+            inc: { symbol: "V", name: "増し目" },
+            dec: { symbol: "∧", name: "減らし目" },
+            inc_sc: { symbol: "V", name: "細編みの増し目" },
+            inc_hdc: { symbol: "V", name: "中長編みの増し目" },
+            inc_dc: { symbol: "V", name: "長編みの増し目" },
+            dec_sc: { symbol: "∧", name: "細編みの減らし目" },
+            dec_hdc: { symbol: "∧", name: "中長編みの減らし目" },
+            dec_dc: { symbol: "∧", name: "長編みの減らし目" }
+        };
+        const stitchCounts = {
+            sc: [1, 1],
+            hdc: [1, 1],
+            dc: [1, 1],
+            tr: [1, 1],
+            slst: [1, 1],
+            inc_sc: [1, 2],
+            inc_hdc: [1, 2],
+            inc_dc: [1, 2],
+            dec_sc: [2, 1],
+            dec_hdc: [2, 1],
+            dec_dc: [2, 1]
+        };
+
+        function validateTextList(values, fieldName) {
+            if (!Array.isArray(values) || values.some(value => typeof value !== "string" || !value.trim())) {
+                throw new Error(`${fieldName}のデータ形式が正しくありません。もう一度生成してください。`);
+            }
+            return values;
+        }
+
+        function buildSteps(steps, partName) {
+            if (!Array.isArray(steps) || steps.length < 1 || steps.length > 80) {
+                throw new Error(`${partName}の段・行数が指定範囲外です。もう一度生成してください。`);
+            }
+
+            let previousStitchCount = null;
+            return steps.map((step, index) => {
+                if (!step || step.number !== index + 1 ||
+                    !["round", "row"].includes(step.unit)) {
+                    throw new Error(`${partName}の段・行番号が正しくありません。もう一度生成してください。`);
+                }
+
+                if (!Number.isInteger(step.baseStitches) || step.baseStitches < 1 ||
+                    !Number.isInteger(step.endStitches) || step.endStitches < 1 ||
+                    !Number.isInteger(step.turningChains) || step.turningChains < 0 ||
+                    step.turningChains > 5 ||
+                    (previousStitchCount !== null && step.baseStitches !== previousStitchCount) ||
+                    typeof step.instruction !== "string" || !step.instruction.trim() ||
+                    !Array.isArray(step.groups) || step.groups.length === 0) {
+                    throw new Error(`${partName}の目数・編み方データが正しくありません。もう一度生成してください。`);
+                }
+
+                let consumed = 0;
+                let produced = 0;
+                for (const group of step.groups) {
+                    if (!group || !Object.prototype.hasOwnProperty.call(stitchCounts, group.stitch) ||
+                        !Number.isInteger(group.count) || group.count < 1) {
+                        throw new Error(`${partName}の編み記号データが正しくありません。もう一度生成してください。`);
+                    }
+                    const [uses, makes] = stitchCounts[group.stitch];
+                    consumed += uses * group.count;
+                    produced += makes * group.count;
+                }
+                if (consumed !== step.baseStitches || produced !== step.endStitches ||
+                    step.endStitches > 500) {
+                    throw new Error(`${partName}の目数が一致しません。もう一度生成してください。`);
+                }
+
+                previousStitchCount = step.endStitches;
+                return step;
+            });
+        }
+
+        function validatePattern(data) {
+            if (!data || typeof data !== "object" || Array.isArray(data)) {
+                throw new Error("編み図データの形式が正しくありません。");
+            }
+            if (typeof data.title !== "string" || !data.title.trim() ||
+                typeof data.previewDescription !== "string" || !data.previewDescription.trim() ||
+                typeof data.estimateAssumptions !== "string" || !data.estimateAssumptions.trim()) {
+                throw new Error("作品名、完成イメージ、見積もり条件のいずれかがありません。");
+            }
+
+            const dimensions = data.dimensions;
+            if (!dimensions || ["heightCm", "widthCm", "depthCm"].some((key) =>
+                !Number.isFinite(dimensions[key]) || dimensions[key] <= 0 || dimensions[key] > 500
+            ) || typeof dimensions.estimateNote !== "string" || !dimensions.estimateNote.trim()) {
+                throw new Error("完成サイズのデータが正しくありません。");
+            }
+
+            const tools = validateTextList(data.tools, "道具");
+            if (tools.length === 0) {
+                throw new Error("必要な道具の情報がありません。もう一度生成してください。");
+            }
+            const assembly = validateTextList(data.assembly, "組み立て方");
+            const notes = validateTextList(data.notes, "注意点");
+            if (!Array.isArray(data.parts) || data.parts.length < 1 || data.parts.length > 12) {
+                throw new Error("パーツの構成が正しくありません。もう一度生成してください。");
+            }
+
+            const shapes = ["circle", "oval", "triangle", "rectangle", "petal", "panel", "strap"];
+            const parts = data.parts.map((part) => {
+                if (!part || typeof part.name !== "string" || !part.name.trim() ||
+                    !shapes.includes(part.shape) ||
+                    !["in_rounds", "flat_rows", "seamed", "mixed"].includes(part.construction) ||
+                    typeof part.color !== "string" || !/^#[0-9a-fA-F]{6}$/.test(part.color) ||
+                    !Number.isInteger(part.count) || part.count < 1 || part.count > 20 ||
+                    !Number.isFinite(part.x) || !Number.isFinite(part.y) ||
+                    !Number.isFinite(part.width) || !Number.isFinite(part.height) ||
+                    part.width < 1 || part.width > 100 || part.height < 1 || part.height > 100 ||
+                    part.x < 0 || part.x > 100 || part.y < 0 || part.y > 100 ||
+                    typeof part.setup !== "string" || !part.setup.trim() ||
+                    typeof part.assemblyNote !== "string" || !part.assemblyNote.trim()) {
+                    throw new Error("パーツの形や配置データが正しくありません。もう一度生成してください。");
+                }
+                const steps = buildSteps(part.steps, part.name);
+                if ((part.construction === "in_rounds" && steps.some(step => step.unit !== "round")) ||
+                    (part.construction === "flat_rows" && steps.some(step => step.unit !== "row"))) {
+                    throw new Error(`${part.name}の作り方と段・行の形式が一致しません。`);
+                }
+                return { ...part, steps };
+            });
+
+            const yarns = data.yarns;
+            if (!Array.isArray(yarns) || yarns.length < 1 || yarns.length > 12 ||
+                yarns.some(yarn => !yarn || typeof yarn.color !== "string" ||
+                    !/^#[0-9a-fA-F]{6}$/.test(yarn.color) ||
+                    ["colorName", "use", "fiber", "weight"].some(key =>
+                        typeof yarn[key] !== "string" || !yarn[key].trim()
+                    ) ||
+                    !Number.isFinite(yarn.grams) || yarn.grams <= 0 || yarn.grams > 5000)) {
+                throw new Error("毛糸の種類・色・使用量のデータが正しくありません。");
+            }
+
+            const timeHours = data.timeHours;
+            if (!timeHours || !Number.isFinite(timeHours.minimum) ||
+                !Number.isFinite(timeHours.maximum) || timeHours.minimum <= 0 ||
+                timeHours.maximum < timeHours.minimum || timeHours.maximum > 2000) {
+                throw new Error("制作時間の推定データが正しくありません。");
+            }
+
+            return { ...data, dimensions, tools, parts, yarns, timeHours, assembly, notes };
+        }
+
+        function createSvgElement(tagName, attributes) {
+            const element = document.createElementNS("http://www.w3.org/2000/svg", tagName);
+            for (const [name, value] of Object.entries(attributes)) {
+                element.setAttribute(name, value);
+            }
+            return element;
+        }
+
+        function classifyPart(name) {
+            if (/花びら|花弁|petal/i.test(name)) return "petal";
+            if (/顔|頭|head|face/i.test(name)) return "head";
+            if (/胴|体|本体|body|torso/i.test(name)) return "body";
+            if (/耳|ear/i.test(name)) return "ear";
+            if (/しっぽ|尻尾|tail/i.test(name)) return "tail";
+            if (/腕|手|arm/i.test(name)) return "arm";
+            if (/脚|足|leg/i.test(name)) return "leg";
+            return "other";
+        }
+
+        function arrangeAssemblyParts(parts) {
+            const arranged = parts.map(part => ({ ...part, kind: classifyPart(part.name) }));
+            const head = arranged.find(part => part.kind === "head");
+            const body = arranged.find(part => part.kind === "body");
+            if (head && body) {
+                head.x = 50;
+                head.y = 36;
+                body.x = 50;
+                body.y = head.y + (head.height + body.height) * 0.4;
+
+                for (const part of arranged) {
+                    if (part.kind === "ear") {
+                        part.x = head.x;
+                        part.y = head.y - head.height * 0.43;
+                    } else if (part.kind === "arm") {
+                        part.x = body.x;
+                        part.y = body.y - body.height * 0.1;
+                    } else if (part.kind === "leg") {
+                        part.x = body.x;
+                        part.y = body.y + body.height * 0.42;
+                    } else if (part.kind === "tail") {
+                        part.x = body.x + body.width * 0.38;
+                        part.y = body.y + body.height * 0.2;
+                    }
+                }
+            }
+
+            for (const part of arranged) {
+                const horizontalMargin = part.count > 1 ? part.width * 0.95 : part.width * 0.5;
+                const verticalMargin = part.count > 2 ? part.height * 0.95 : part.height * 0.5;
+                part.x = Math.min(98 - horizontalMargin, Math.max(2 + horizontalMargin, part.x));
+                part.y = Math.min(98 - verticalMargin, Math.max(2 + verticalMargin, part.y));
+            }
+
+            const order = { tail: 0, petal: 0, arm: 1, leg: 1, body: 2, other: 2, head: 3, ear: 4 };
+            return arranged.sort((left, right) => order[left.kind] - order[right.kind]);
+        }
+
+        function drawAssemblyPreview(parts) {
+            const preview = document.querySelector("#assembly-preview");
+            while (preview.firstChild) {
+                preview.removeChild(preview.firstChild);
+            }
+
+            preview.appendChild(createSvgElement("rect", {
+                x: 0,
+                y: 0,
+                width: 100,
+                height: 100,
+                fill: "#f8f6f0"
+            }));
+
+            arrangeAssemblyParts(parts).forEach((part) => {
+                let positions;
+                if (part.count === 1) {
+                    positions = [{ x: part.x, y: part.y, angle: 0 }];
+                } else if (part.count === 2) {
+                    const offset = part.width * 0.45;
+                    positions = [
+                        { x: part.x - offset, y: part.y, angle: 0 },
+                        { x: part.x + offset, y: part.y, angle: 0 }
+                    ];
+                } else {
+                    positions = Array.from({ length: part.count }, (_, index) => {
+                        const angle = -Math.PI / 2 + index * 2 * Math.PI / part.count;
+                        return {
+                            x: part.x + Math.cos(angle) * part.width * 0.45,
+                            y: part.y + Math.sin(angle) * part.height * 0.45,
+                            angle: angle * 180 / Math.PI + 90
+                        };
+                    });
+                }
+
+                for (const position of positions) {
+                    const common = {
+                        fill: part.color,
+                        stroke: "#302a25",
+                        "stroke-width": "1.5"
+                    };
+                    let shape;
+                    if (part.shape === "circle") {
+                        shape = createSvgElement("circle", {
+                            ...common,
+                            cx: position.x,
+                            cy: position.y,
+                            r: Math.min(part.width, part.height) / 2
+                        });
+                    } else if (part.shape === "oval" || part.shape === "petal") {
+                        shape = createSvgElement("ellipse", {
+                            ...common,
+                            cx: position.x,
+                            cy: position.y,
+                            rx: part.width / 2,
+                            ry: part.height / 2,
+                            transform: `rotate(${position.angle} ${position.x} ${position.y})`
+                        });
+                    } else if (part.shape === "triangle") {
+                        shape = createSvgElement("polygon", {
+                            ...common,
+                            points: `${position.x},${position.y - part.height / 2} ${position.x + part.width / 2},${position.y + part.height / 2} ${position.x - part.width / 2},${position.y + part.height / 2}`
+                        });
+                    } else {
+                        shape = createSvgElement("rect", {
+                            ...common,
+                            x: position.x - part.width / 2,
+                            y: position.y - part.height / 2,
+                            width: part.width,
+                            height: part.height,
+                            rx: 3,
+                            transform: `rotate(${position.angle} ${position.x} ${position.y})`
+                        });
+                    }
+                    preview.appendChild(shape);
+                }
+
+                if (/顔|頭|head|face/i.test(part.name)) {
+                    const eyeY = part.y + part.height * 0.02;
+                    const eyeOffset = part.width * 0.16;
+                    const eyeRadius = Math.max(0.7, Math.min(part.width, part.height) * 0.035);
+                    preview.appendChild(createSvgElement("circle", {
+                        cx: part.x - eyeOffset,
+                        cy: eyeY,
+                        r: eyeRadius,
+                        fill: "#302a25"
+                    }));
+                    preview.appendChild(createSvgElement("circle", {
+                        cx: part.x + eyeOffset,
+                        cy: eyeY,
+                        r: eyeRadius,
+                        fill: "#302a25"
+                    }));
+                    preview.appendChild(createSvgElement("path", {
+                        d: `M ${part.x - eyeOffset / 2} ${part.y + part.height * 0.2} Q ${part.x} ${part.y + part.height * 0.35} ${part.x + eyeOffset / 2} ${part.y + part.height * 0.2}`,
+                        fill: "none",
+                        stroke: "#302a25",
+                        "stroke-width": "1.2",
+                        "stroke-linecap": "round"
+                    }));
+                }
+            });
+        }
+
+        function drawChart(chart, rounds) {
+            while (chart.firstChild) {
+                chart.removeChild(chart.firstChild);
+            }
+
+            const svgNamespace = "http://www.w3.org/2000/svg";
+            const spacing = 46;
+            const outerRadius = 40 + (rounds.length - 1) * spacing;
+            const size = (outerRadius + 40) * 2;
+            const center = size / 2;
+            chart.setAttribute("viewBox", `0 0 ${size} ${size}`);
+            chart.setAttribute("width", size);
+            chart.setAttribute("height", size);
+
+            for (let roundIndex = 0; roundIndex < rounds.length; roundIndex++) {
+                const radius = 40 + roundIndex * spacing;
+                const guide = document.createElementNS(svgNamespace, "circle");
+                guide.setAttribute("cx", center);
+                guide.setAttribute("cy", center);
+                guide.setAttribute("r", radius);
+                guide.setAttribute("fill", "none");
+                guide.setAttribute("stroke", "#d8d1c8");
+                guide.setAttribute("stroke-width", "1");
+                chart.appendChild(guide);
+
+                const stitches = rounds[roundIndex].stitches;
+                stitches.forEach((stitch, stitchIndex) => {
+                    const angle = -Math.PI / 2 + stitchIndex * (2 * Math.PI / stitches.length);
+                    const x = center + radius * Math.cos(angle);
+                    const y = center + radius * Math.sin(angle);
+                    const symbol = document.createElementNS(svgNamespace, "text");
+                    const rotation = angle * 180 / Math.PI + 90;
+                    symbol.setAttribute("x", x.toFixed(2));
+                    symbol.setAttribute("y", y.toFixed(2));
+                    symbol.setAttribute("text-anchor", "middle");
+                    symbol.setAttribute("dominant-baseline", "middle");
+                    symbol.setAttribute("font-size", "24");
+                    symbol.setAttribute("font-weight", "700");
+                    symbol.setAttribute("fill", "#202020");
+                    symbol.setAttribute("transform", `rotate(${rotation.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)})`);
+                    symbol.textContent = stitchTypes[stitch].symbol;
+                    chart.appendChild(symbol);
+                });
+            }
+
+            const centerLabel = document.createElementNS(svgNamespace, "text");
+            centerLabel.setAttribute("x", center);
+            centerLabel.setAttribute("y", center);
+            centerLabel.setAttribute("text-anchor", "middle");
+            centerLabel.setAttribute("dominant-baseline", "middle");
+            centerLabel.setAttribute("font-size", "14");
+            centerLabel.setAttribute("fill", "#555");
+            centerLabel.textContent = "わ";
+            chart.appendChild(centerLabel);
+        }
+
+        function fillList(elementId, values) {
+            const list = document.querySelector(`#${elementId}`);
+            while (list.firstChild) {
+                list.removeChild(list.firstChild);
+            }
+            for (const value of values) {
+                if (typeof value !== "string" || !value.trim()) {
+                    throw new Error("編み図に空の説明があります。もう一度生成してください。");
+                }
+                const item = document.createElement("li");
+                item.textContent = value;
+                list.appendChild(item);
+            }
+        }
+
+        function formatStep(step) {
+            const label = step.unit === "round" ? "段" : "行";
+            const sequence = step.groups.map(({ stitch, count }) =>
+                `${stitchTypes[stitch].symbol} ${stitchTypes[stitch].name}${count > 1 ? `×${count}` : ""}`
+            ).join("、");
+            const chains = step.turningChains ? `立ち上がり鎖${step.turningChains}目。` : "";
+            return `${step.number}${label}目：${sequence}（${step.endStitches}目）\n${chains}${step.instruction}`;
+        }
+
+        function chartStitchType(stitch) {
+            if (stitch.startsWith("inc_")) return "inc";
+            if (stitch.startsWith("dec_")) return "dec";
+            return stitch;
+        }
+
+        function formatMeasurement(value) {
+            return new Intl.NumberFormat("ja-JP", { maximumFractionDigits: 1 }).format(value);
+        }
+
+        function renderYarns(yarns) {
+            const body = document.querySelector("#yarns");
+            while (body.firstChild) {
+                body.removeChild(body.firstChild);
+            }
+            yarns.forEach((yarn) => {
+                const row = document.createElement("tr");
+                const colorCell = document.createElement("td");
+                const swatch = document.createElement("span");
+                swatch.className = "yarn-color";
+                swatch.style.backgroundColor = yarn.color;
+                swatch.setAttribute("aria-hidden", "true");
+                colorCell.appendChild(swatch);
+                colorCell.appendChild(document.createTextNode(yarn.colorName));
+                const useCell = document.createElement("td");
+                useCell.textContent = yarn.use;
+                const typeCell = document.createElement("td");
+                typeCell.textContent = `${yarn.fiber}・${yarn.weight}`;
+                const amountCell = document.createElement("td");
+                amountCell.textContent = `約${formatMeasurement(yarn.grams)} g`;
+                [colorCell, useCell, typeCell, amountCell].forEach(cell => row.appendChild(cell));
+                body.appendChild(row);
+            });
+        }
+
+        function showPattern(pattern) {
+            document.querySelector("#result-title").textContent = pattern.title;
+            document.querySelector("#preview-description").textContent = pattern.previewDescription;
+            fillList("dimensions", [
+                `高さ：約${formatMeasurement(pattern.dimensions.heightCm)} cm`,
+                `幅：約${formatMeasurement(pattern.dimensions.widthCm)} cm`,
+                `厚さ：約${formatMeasurement(pattern.dimensions.depthCm)} cm`
+            ]);
+            document.querySelector("#dimension-estimate").textContent =
+                `${pattern.dimensions.estimateNote} ${pattern.estimateAssumptions}`;
+            fillList("tools", pattern.tools);
+            fillList("assembly-steps", pattern.assembly);
+            fillList("notes", pattern.notes);
+            renderYarns(pattern.yarns);
+            document.querySelector("#time-estimate").textContent =
+                `約${formatMeasurement(pattern.timeHours.minimum)}〜${formatMeasurement(pattern.timeHours.maximum)}時間`;
+            drawAssemblyPreview(pattern.parts);
+
+            const assemblyParts = document.querySelector("#assembly-parts");
+            while (assemblyParts.firstChild) {
+                assemblyParts.removeChild(assemblyParts.firstChild);
+            }
+            pattern.parts.forEach((part, index) => {
+                const item = document.createElement("li");
+                const colorKey = document.createElement("span");
+                colorKey.className = "assembly-part-key";
+                colorKey.style.backgroundColor = part.color;
+                item.appendChild(colorKey);
+                item.appendChild(document.createTextNode(`${index + 1}. ${part.name}（${part.count}個）`));
+                assemblyParts.appendChild(item);
+            });
+
+            const parts = document.querySelector("#parts");
+            while (parts.firstChild) {
+                parts.removeChild(parts.firstChild);
+            }
+            for (const part of pattern.parts) {
+                const card = document.createElement("article");
+                card.className = "part-card";
+                const heading = document.createElement("h4");
+                heading.textContent = `${part.name}（${part.count}個）`;
+                card.appendChild(heading);
+
+                const setup = document.createElement("p");
+                setup.textContent = `作り方：${part.setup}`;
+                card.appendChild(setup);
+
+                const roundSteps = part.steps.filter(step => step.unit === "round");
+                const canDrawRadialChart = roundSteps.length === part.steps.length &&
+                    roundSteps.length <= 12 && roundSteps.every(step => step.endStitches <= 48);
+                if (canDrawRadialChart) {
+                    const chart = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+                    chart.setAttribute("class", "part-stitch-chart");
+                    chart.setAttribute("role", "img");
+                    chart.setAttribute("aria-label", `${part.name}の輪編み記号図`);
+                    card.appendChild(chart);
+                    drawChart(chart, roundSteps.map(step => ({
+                        stitches: step.groups.flatMap(group =>
+                            Array(group.count).fill(chartStitchType(group.stitch))
+                        )
+                    })));
+                }
+
+                const legend = document.createElement("p");
+                legend.className = "chart-legend";
+                legend.textContent = "× 細編み　T 中長編み　F 長編み　F+ 長々編み　・ 引き抜き　V 増し目　∧ 減らし目";
+                card.appendChild(legend);
+
+                const instructions = document.createElement("ol");
+                instructions.className = "part-instructions";
+                part.steps.forEach((step) => {
+                    const item = document.createElement("li");
+                    item.textContent = formatStep(step);
+                    instructions.appendChild(item);
+                });
+                card.appendChild(instructions);
+
+                const assemblyNote = document.createElement("p");
+                assemblyNote.textContent = `パーツの仕上げ：${part.assemblyNote}`;
+                card.appendChild(assemblyNote);
+                parts.appendChild(card);
+            }
+        }
+
+        function clearSelectedImage() {
+            selectedImageDataUrl = "";
+            imageInput.value = "";
+            imagePreview.removeAttribute("src");
+            imagePreviewWrap.hidden = true;
+        }
+
+        function readImageAsDataUrl(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.addEventListener("load", () => {
+                    if (typeof reader.result === "string") {
+                        resolve(reader.result);
+                    } else {
+                        reject(new Error("画像を読み込めませんでした。"));
+                    }
+                });
+                reader.addEventListener("error", () => reject(new Error("画像を読み込めませんでした。")));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        imageInput.addEventListener("change", async () => {
+            const file = imageInput.files && imageInput.files[0];
+            if (!file) {
+                clearSelectedImage();
+                return;
+            }
+            if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+                clearSelectedImage();
+                status.textContent = "JPEG、PNG、WebP形式の画像を選んでください。";
+                return;
+            }
+            if (file.size > maxImageBytes) {
+                clearSelectedImage();
+                status.textContent = "参考画像は8MB以下にしてください。";
+                return;
+            }
+            try {
+                selectedImageDataUrl = await readImageAsDataUrl(file);
+                imagePreview.src = selectedImageDataUrl;
+                imagePreviewWrap.hidden = false;
+                status.textContent = "";
+            } catch (error) {
+                clearSelectedImage();
+                status.textContent = error instanceof Error ? error.message : "画像を読み込めませんでした。";
+            }
+        });
+
+        removeImageButton.addEventListener("click", clearSelectedImage);
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+
+            const item = itemInput.value.trim();
+            const design = designInput.value.trim();
+            if (!item) {
+                status.textContent = "作りたいものを入力してください。";
+                return;
+            }
+            if (!design && !selectedImageDataUrl) {
+                status.textContent = "デザインの文章を入力するか、参考画像を選んでください。";
+                return;
+            }
+
+            button.disabled = true;
+            status.textContent = "編み図を生成しています。";
+            result.hidden = true;
+
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 120000);
+            try {
+                const response = await fetch("/api/pattern", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        item,
+                        design,
+                        imageDataUrl: selectedImageDataUrl
+                    }),
+                    signal: controller.signal,
+                    cache: "no-store",
+                    credentials: "same-origin"
+                });
+                const payload = await response.json();
+                if (!response.ok) {
+                    throw new Error(payload && payload.error
+                        ? payload.error
+                        : `APIエラー（HTTP ${response.status}）`);
+                }
+
+                const pattern = validatePattern(payload.pattern);
+                showPattern(pattern);
+                result.hidden = false;
+                status.textContent = "編み図ができました。サイズ・毛糸量・制作時間は推定値です。";
+            } catch (error) {
+                const message = error && error.name === "AbortError"
+                    ? "応答に時間がかかりすぎました。少し待ってから再度お試しください。"
+                    : `編み図の生成に失敗しました: ${error instanceof Error ? error.message : "予期しないエラーが発生しました。"}`;
+                status.textContent = message;
+            } finally {
+                clearTimeout(timeout);
+                button.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

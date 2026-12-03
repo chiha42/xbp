@@ -1,27 +1,25 @@
 <!DOCTYPE html>
-<html lang="jp">
+<html lang="ja">
 <head>
     <meta charset="UTF-8">
     <title>XBP_HPsample</title>
-    <link rel="stylesheet" href="./css/style.css">
+    <link rel="stylesheet" href="./css/styles.css">
 </head>
 <body>
-    <logotohome>
-    <a href="./index.html"><img src="./images/0_XBlogo.png" alt="" width="120"></a>
-    </logotohome>
-    <h1>XBP</h1>
-        <h2>ちはのXBPポートフォリオ一覧</h2>
-        <!-- このようにするとコードとして認識されない。（メモができる）-->
-        <!--番号付きのリスト-->
-        <ol>
-            <li><a href="./de12/index.html">デザイン演習Ⅰ・Ⅱ</a></li>
-            <li><a href="./digi_fab/index.html">デジタルファブリケーション</a></li>
-        </ol>
-
-            
-        <br>
-        <br>
-
-
+    <main class="container">
+        <header class="hero">
+            <h1>XBP</h1>
+        </header>
+        <nav class="photo-tabs" aria-label="ポートフォリオ">
+            <a class="photo-tab" href="./de12/index.html">
+                <img src="./images/terebi.jpeg" alt="テレビの写真">
+                <span>デザイン演習Ⅰ・Ⅱ</span>
+            </a>
+            <a class="photo-tab" href="./digi_fab/index.html">
+                <img src="./images/hanataba.jpeg" alt="花束の写真">
+                <span>デジタルファブリケーション</span>
+            </a>
+        </nav>
+    </main>
 </body>
 </html>

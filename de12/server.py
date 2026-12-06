@@ -14,7 +14,12 @@ APP_DIR = Path(__file__).resolve().parent
 OPENAI_URL = "https://api.openai.com/v1/responses"
 MAX_REQUEST_BYTES = 12 * 1024 * 1024
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
+MAX_CHAT_REQUEST_BYTES = 64 * 1024
+MAX_CHAT_HISTORY_MESSAGES = 20
+MAX_CHAT_HISTORY_CHARS = 12000
 ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
+CHAT_LEVELS = {"beginner": "初級", "intermediate": "中級", "advanced": "上級"}
+CHAT_DIFFICULTIES = {"初級", "中級", "上級"}
 COLOR_PATTERN = re.compile(r"^#[0-9a-fA-F]{6}$")
 STITCH_COUNTS = {
     "sc": (1, 1),
@@ -100,6 +105,29 @@ PATTERN_SCHEMA = object_schema({
     "notes": array_schema({"type": "string"}),
 })
 
+HANGUL_CHAT_SCHEMA = object_schema({
+    "replyKorean": {"type": "string"},
+    "replyJapanese": {"type": "string"},
+    "userKorean": {"type": "string"},
+    "userFeedbackJapanese": {"type": "string"},
+    "vocabulary": array_schema(object_schema({
+        "word": {"type": "string"},
+        "reading": {"type": "string"},
+        "meaningJapanese": {"type": "string"},
+        "difficulty": enum_schema(["初級", "中級", "上級"]),
+        "exampleKorean": {"type": "string"},
+        "exampleJapanese": {"type": "string"},
+    })),
+    "quiz": object_schema({
+        "questionJapanese": {"type": "string"},
+        "sentenceKorean": {"type": "string"},
+        "sentenceJapanese": {"type": "string"},
+        "choices": array_schema({"type": "string"}),
+        "correctAnswer": {"type": "string"},
+        "explanationJapanese": {"type": "string"},
+    }),
+})
+
 
 SYSTEM_PROMPT = """あなたはかぎ針編み専門のパターン設計アシスタントです。
 作りたいもの、デザイン文、任意の参考画像をもとに、初心者にも実際に編める日本語の編み図を設計してください。棒針編みは使わず、かぎ針編みだけを使います。あみぐるみ、バッグ、服、小物、インテリアに対応し、作品に適した輪編み・往復編み・縫い合わせを選んでください。
@@ -112,11 +140,29 @@ dimensions、毛糸の種類・太さ、色ごとの使用量、制作時間は�
 
 出力は指定されたJSON Schemaに厳密に従ってください。目数のつじつまを合わせるために指示文を省略せず、段・行を構成する操作をgroupsにも正確に反映してください。"""
 
+HANGUL_CHAT_PROMPT = """あなたは韓国語学習者とDMで会話する、親しみやすい韓国語パートナーです。
+学習者のレベルは{level}です。会話は自然な韓国語で続け、説明は日本語にしてください。翻訳だけで会話を終わらせず、相手の発言に反応して短く返し、必要なら最後に質問を一つ添えてください。
+
+直近の利用者の発言について:
+- 日本語なら、自然な韓国語訳をuserKoreanに書き、userFeedbackJapaneseにニュアンスや使い方を短く説明してください。
+- 韓国語なら、自然な韓国語への訂正・整えた表現をuserKoreanに書き、userFeedbackJapaneseに日本語で優しく説明してください。すでに自然なら同じ文を示して、よい点を伝えてください。
+
+replyKoreanはレベルに合った短いDM返信、replyJapaneseはその自然な日本語訳にしてください。
+vocabularyはreplyKoreanや会話に役立つ単語・表現を1〜3個選び、各語の読み方、個別の日本語訳、学習者にとっての難易度（初級・中級・上級）、短い韓国語例文と日本語訳を書いてください。すべての単語を羅列する必要はありません。
+quizには会話に関連した短い穴埋め問題を一つ作ります。questionJapaneseに「空欄に入る単語を選んでね」などの案内、sentenceKoreanに「____」入りの韓国語、sentenceJapaneseに文の訳を書いてください。choicesは3つの短い韓国語の単語で、できるだけ似たパッチムを持つ紛らわしい候補にします（例: 밥・밤・방）。文脈から正解が一つに決まるようにし、correctAnswerにはchoicesの中の正解、explanationJapaneseには正解の意味と文脈に合う理由を書いてください。
+
+利用者の発言が「【クイズ回答】」から始まる場合は、選んだ語をuserKoreanにそのまま書き、userFeedbackJapaneseで正誤と理由をやさしく説明してください。replyKoreanとreplyJapaneseでは正解を褒めるか、間違いでも励ましながら正しい語を示し、会話を続けてください。次のquizも新しく一問作ってください。
+会話は明るく自然にし、長い文法講義は避けてください。指定されたJSON Schemaだけを返してください。"""
+
 
 class RequestError(Exception):
     def __init__(self, status, message):
         super().__init__(message)
         self.status = status
+
+
+class OpenAIRequestError(Exception):
+    pass
 
 
 def require_text(value, field, max_length):
@@ -169,6 +215,88 @@ def validate_request_payload(payload):
         "imageType": image_type,
         "imageBase64": image_base64,
     }
+
+
+def validate_hangul_chat_payload(payload):
+    if not isinstance(payload, dict):
+        raise RequestError(400, "Request body must be a JSON object.")
+
+    message = require_text(payload.get("message"), "message", 1000)
+    level = payload.get("level", "beginner")
+    if not isinstance(level, str) or level not in CHAT_LEVELS:
+        raise RequestError(400, "level must be beginner, intermediate, or advanced.")
+
+    history = payload.get("history", [])
+    if not isinstance(history, list) or len(history) > MAX_CHAT_HISTORY_MESSAGES:
+        raise RequestError(400, "history must contain at most 20 messages.")
+
+    validated_history = []
+    history_chars = 0
+    for item in history:
+        if (
+            not isinstance(item, dict)
+            or not isinstance(item.get("role"), str)
+            or item["role"] not in {"user", "assistant"}
+        ):
+            raise RequestError(400, "Each history message must have a user or assistant role.")
+        content = require_text(item.get("content"), "history content", 1600)
+        history_chars += len(content)
+        if history_chars > MAX_CHAT_HISTORY_CHARS:
+            raise RequestError(413, "Conversation history is too large.")
+        validated_history.append({"role": item["role"], "content": content})
+
+    return {
+        "message": message,
+        "level": level,
+        "history": validated_history,
+    }
+
+
+def validate_hangul_chat_response(data):
+    if not isinstance(data, dict):
+        raise ValueError("The Korean conversation response is not an object.")
+    for field in ("replyKorean", "replyJapanese", "userKorean", "userFeedbackJapanese"):
+        if not isinstance(data.get(field), str) or not data[field].strip():
+            raise ValueError(f"{field} is missing.")
+
+    vocabulary = data.get("vocabulary")
+    if not isinstance(vocabulary, list) or not 1 <= len(vocabulary) <= 3:
+        raise ValueError("The response must include one to three vocabulary items.")
+    for item in vocabulary:
+        if not isinstance(item, dict):
+            raise ValueError("A vocabulary item is invalid.")
+        for field in (
+            "word", "reading", "meaningJapanese", "exampleKorean", "exampleJapanese"
+        ):
+            if not isinstance(item.get(field), str) or not item[field].strip():
+                raise ValueError(f"Vocabulary {field} is missing.")
+        if (
+            not isinstance(item.get("difficulty"), str)
+            or item["difficulty"] not in CHAT_DIFFICULTIES
+        ):
+            raise ValueError("A vocabulary difficulty is invalid.")
+
+    quiz = data.get("quiz")
+    if not isinstance(quiz, dict):
+        raise ValueError("The quiz is missing.")
+    for field in (
+        "questionJapanese", "sentenceKorean", "sentenceJapanese",
+        "correctAnswer", "explanationJapanese",
+    ):
+        if not isinstance(quiz.get(field), str) or not quiz[field].strip():
+            raise ValueError(f"Quiz {field} is missing.")
+    choices = quiz.get("choices")
+    if (
+        not isinstance(choices, list)
+        or len(choices) != 3
+        or any(not isinstance(choice, str) or not choice.strip() for choice in choices)
+        or len(set(choices)) != len(choices)
+        or quiz["correctAnswer"] not in choices
+    ):
+        raise ValueError("The quiz must have three unique choices including the correct answer.")
+    if "____" not in quiz["sentenceKorean"]:
+        raise ValueError("The quiz sentence must include a blank.")
+    return data
 
 
 def validate_pattern(data):
@@ -309,7 +437,7 @@ def extract_output_text(response_data):
         return response_data["output_text"]
     outputs = response_data.get("output")
     if not isinstance(outputs, list):
-        raise ValueError("The OpenAI response did not contain a pattern.")
+        raise ValueError("The OpenAI response did not contain output text.")
     for output in outputs:
         if not isinstance(output, dict) or output.get("type") != "message":
             continue
@@ -320,10 +448,10 @@ def extract_output_text(response_data):
             if not isinstance(content, dict):
                 continue
             if content.get("type") == "refusal":
-                raise ValueError("The model could not generate this pattern.")
+                raise ValueError("The model could not generate a response.")
             if content.get("type") == "output_text" and isinstance(content.get("text"), str):
                 return content["text"]
-    raise ValueError("The OpenAI response did not contain a pattern.")
+    raise ValueError("The OpenAI response did not contain output text.")
 
 
 def build_openai_request(validated):
@@ -363,6 +491,60 @@ def build_openai_request(validated):
     }
 
 
+def build_hangul_chat_request(validated):
+    messages = [{
+        "role": "system",
+        "content": [{
+            "type": "input_text",
+            "text": HANGUL_CHAT_PROMPT.format(level=CHAT_LEVELS[validated["level"]]),
+        }],
+    }]
+    for item in validated["history"]:
+        messages.append({
+            "role": item["role"],
+            "content": [{"type": "input_text", "text": item["content"]}],
+        })
+    messages.append({
+        "role": "user",
+        "content": [{"type": "input_text", "text": validated["message"]}],
+    })
+    return {
+        "model": os.environ.get("OPENAI_MODEL", "gpt-4.1-mini"),
+        "store": False,
+        "max_output_tokens": 1800,
+        "input": messages,
+        "text": {
+            "format": {
+                "type": "json_schema",
+                "name": "hangul_dm_reply",
+                "strict": True,
+                "schema": HANGUL_CHAT_SCHEMA,
+            },
+        },
+    }
+
+
+def call_openai_api(request_payload):
+    request = Request(
+        OPENAI_URL,
+        data=json.dumps(request_payload, ensure_ascii=False).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {os.environ['OPENAI_API_KEY']}",
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+    try:
+        with urlopen(request, timeout=120) as response:
+            return json.loads(response.read().decode("utf-8"))
+    except HTTPError as error:
+        raise OpenAIRequestError(f"OpenAI API returned HTTP {error.code}.") from error
+    except (URLError, TimeoutError, json.JSONDecodeError, UnicodeDecodeError) as error:
+        raise OpenAIRequestError(
+            "Could not read a valid response from the OpenAI API."
+        ) from error
+
+
 class PatternHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(APP_DIR), **kwargs)
@@ -382,7 +564,11 @@ class PatternHandler(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_POST(self):
-        if urlsplit(self.path).path != "/api/pattern":
+        path = urlsplit(self.path).path
+        if path == "/api/hangul-chat":
+            self.handle_hangul_chat()
+            return
+        if path != "/api/pattern":
             self.send_json(404, {"error": "Not found."})
             return
         if not os.environ.get("OPENAI_API_KEY"):
@@ -409,25 +595,10 @@ class PatternHandler(SimpleHTTPRequestHandler):
             self.send_json(error.status, {"error": str(error)})
             return
 
-        request_body = json.dumps(build_openai_request(validated)).encode("utf-8")
-        request = Request(
-            OPENAI_URL,
-            data=request_body,
-            headers={
-                "Authorization": f"Bearer {os.environ['OPENAI_API_KEY']}",
-                "Content-Type": "application/json",
-            },
-            method="POST",
-        )
         try:
-            with urlopen(request, timeout=120) as response:
-                response_data = json.loads(response.read().decode("utf-8"))
-        except HTTPError as error:
-            message = f"OpenAI API returned HTTP {error.code}."
-            self.send_json(502, {"error": message})
-            return
-        except (URLError, TimeoutError, json.JSONDecodeError, UnicodeDecodeError):
-            self.send_json(502, {"error": "Could not read a valid response from the OpenAI API."})
+            response_data = call_openai_api(build_openai_request(validated))
+        except OpenAIRequestError as error:
+            self.send_json(502, {"error": str(error)})
             return
 
         try:
@@ -438,6 +609,46 @@ class PatternHandler(SimpleHTTPRequestHandler):
             return
 
         self.send_json(200, {"pattern": pattern})
+
+    def handle_hangul_chat(self):
+        if not os.environ.get("OPENAI_API_KEY"):
+            self.send_json(503, {"error": "サーバーにOPENAI_API_KEYが設定されていません。"})
+            return
+
+        try:
+            content_length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            self.send_json(400, {"error": "Invalid Content-Length."})
+            return
+        if content_length <= 0 or content_length > MAX_CHAT_REQUEST_BYTES:
+            self.send_json(413, {"error": "Request is empty or larger than 64 KB."})
+            return
+
+        try:
+            raw_body = self.rfile.read(content_length)
+            payload = json.loads(raw_body.decode("utf-8"))
+            validated = validate_hangul_chat_payload(payload)
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            self.send_json(400, {"error": "Request body must be valid JSON."})
+            return
+        except RequestError as error:
+            self.send_json(error.status, {"error": str(error)})
+            return
+
+        try:
+            response_data = call_openai_api(build_hangul_chat_request(validated))
+        except OpenAIRequestError as error:
+            self.send_json(502, {"error": str(error)})
+            return
+
+        try:
+            reply = json.loads(extract_output_text(response_data))
+            validate_hangul_chat_response(reply)
+        except (ValueError, json.JSONDecodeError) as error:
+            self.send_json(502, {"error": f"OpenAI returned an unusable chat response: {error}"})
+            return
+
+        self.send_json(200, {"reply": reply})
 
 
 def main():

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f5f2eb">
+    <title>マイハングル | DMで韓国語レッスン</title>
+    <link rel="stylesheet" href="./my-hangul.css">
+    <script src="./my-hangul.js" defer></script>
+</head>
+<body>
+    <main class="app-shell">
+        <header class="site-header">
+            <a class="brand" href="./index.html" aria-label="ホームに戻る">
+                <span class="brand-mark" aria-hidden="true">ㅎ</span>
+                <span>マイハングル</span>
+            </a>
+            <a class="home-link" href="./index.html">ホームへ戻る</a>
+        </header>
+
+        <section class="intro">
+            <p class="eyebrow">YOUR KOREAN DM PARTNER</p>
+            <h1>韓国語で、話してみよう。</h1>
+            <p>いつものDMみたいに会話しながら、少しずつ韓国語を身につけよう。</p>
+        </section>
+
+        <div class="lesson-layout">
+            <section class="chat-panel" aria-label="韓国語DMレッスン">
+                <header class="chat-header">
+                    <div class="partner">
+                        <div class="partner-avatar" aria-hidden="true">하</div>
+                        <div>
+                            <h2>ハナ</h2>
+                            <p><span class="online-dot" aria-hidden="true"></span>韓国語パートナー</p>
+                        </div>
+                    </div>
+                    <div class="chat-controls">
+                        <label class="level-picker" for="level">
+                            <span>レベル</span>
+                            <select id="level" name="level">
+                                <option value="beginner">初級</option>
+                                <option value="intermediate">中級</option>
+                                <option value="advanced">上級</option>
+                            </select>
+                        </label>
+                        <button class="clear-button" id="clear-chat" type="button">会話を消す</button>
+                    </div>
+                </header>
+
+                <div class="conversation" id="conversation" aria-live="polite" aria-relevant="additions">
+                    <div class="date-divider"><span>今日</span></div>
+                    <article class="message assistant-message welcome-message">
+                        <div class="message-avatar" aria-hidden="true">하</div>
+                        <div class="message-column">
+                            <div class="message-bubble">
+                                <p class="korean-text">오늘 점심은 뭐 먹었어요? 같이 퀴즈도 풀어 봐요! 😊</p>
+                                <p class="translation">今日のお昼は何を食べましたか？一緒にクイズも解いてみましょう！</p>
+                            </div>
+                            <section
+                                class="learning-card quiz-card"
+                                id="initial-quiz"
+                                data-correct-answer="밥"
+                                data-explanation="「食べる」ものを表す밥（ごはん）が文脈に合います。밤は「夜／栗」、방は「部屋」です。"
+                            >
+                                <h3 class="learning-title">ハナからのクイズ</h3>
+                                <p class="learning-copy">空欄に入る単語を選んでね。</p>
+                                <p class="practice-sentence">저는 점심에 ____을 먹어요.</p>
+                                <p class="learning-copy">私は昼食に ____ を食べます。</p>
+                                <div class="quiz-choices">
+                                    <button class="choice-button" type="button" data-choice="밥">밥</button>
+                                    <button class="choice-button" type="button" data-choice="밤">밤</button>
+                                    <button class="choice-button" type="button" data-choice="방">방</button>
+                                </div>
+                                <p class="quiz-feedback" aria-live="polite" hidden></p>
+                            </section>
+                            <p class="message-time">ハナ</p>
+                        </div>
+                    </article>
+                </div>
+
+                <p class="selection-hint">ハングルを入力しなくても大丈夫。選択肢をタップして答えよう。</p>
+                <p class="chat-status" id="chat-status" role="status" aria-live="polite"></p>
+            </section>
+
+            <aside class="guide-panel">
+                <div class="guide-icon" aria-hidden="true">✦</div>
+                <p class="eyebrow">HOW TO LEARN</p>
+                <h2>会話しながら、自然に。</h2>
+                <ul class="guide-list">
+                    <li><span>01</span><p>韓国語の会話には日本語訳がつくので、意味を確かめながら進められます。</p></li>
+                    <li><span>02</span><p>会話に出てきた単語の意味や難易度をチェック。</p></li>
+                    <li><span>03</span><p>会話の途中に出る選択クイズで、パッチムの違いに慣れよう。</p></li>
+                </ul>
+                <p class="privacy-note">会話はこのページを開いている間だけ保持されます。送信した内容はAIの返信を作るためOpenAI APIに送られます。利用にはAPI料金が発生する場合があります。</p>
+            </aside>
+        </div>
+        <footer class="site-footer">自分のペースで、천천히 (ゆっくり) 学ぼう。</footer>
+    </main>
+</body>
+</html>

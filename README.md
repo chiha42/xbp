@@ -1,26 +1,20 @@
 # xbp
 
-## かぎ針編み図メーカー
+## 今日の編みものギャラリー
 
-編み図メーカーはOpenAI APIを使うため、`de12`内のローカルサーバー経由で起動します。Python 3が必要です。
+`de12/knit-trends.html` は、公開された編み物投稿を公式埋め込みで表示するローカルギャラリーです。投稿画像はダウンロード・転載せず、投稿元と作者のリンクを残します。ChatGPT APIのWeb検索で見つけたReddit、Instagram、Pinterestの投稿を紹介します。検索結果が少ない日は掲載数も少なくなり、人気の数値が確認できない場合は流行と断定しません。
 
-Windows PowerShellでAPIキーを環境変数に設定してから、サーバーを起動します。
+Python 3がインストールされているWindowsで、リポジトリのルートからPowerShellで一度セットアップします。スクリプトがAPIキーを非表示で尋ね、ユーザー環境変数とWindowsタスクスケジューラに毎朝9時（PCのローカル時刻）の更新を登録します。
 
 ```powershell
-$secureKey = Read-Host "OpenAI API key" -AsSecureString
-$keyPointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secureKey)
-try {
-    $env:OPENAI_API_KEY = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($keyPointer)
-} finally {
-    [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($keyPointer)
-}
-Remove-Variable secureKey, keyPointer
-python .\de12\server.py
+powershell -ExecutionPolicy Bypass -File .\de12\setup_daily_update.ps1
 ```
 
-ブラウザーで `http://127.0.0.1:8000/amigurumi.html` を開いてください。終了するときはサーバーのPowerShell画面で `Ctrl+C` を押します。APIキーをHTMLやJavaScript、Gitに追加しないでください。
+セットアップの最後に初回分も取得します。手動で再取得するときは、`OPENAI_API_KEY` が利用できるPowerShellで `python -B .\de12\update_knit_trends.py` を実行してください。検索・紹介文の生成にはOpenAI APIの利用料金が発生する場合があります。
 
-サーバーの入力検証テストは、リポジトリのルートから次のコマンドで実行できます。
+ギャラリーは `http://127.0.0.1:8000/knit-trends.html` で開けます。表示用のローカルサーバーは別のPowerShellで `python .\de12\server.py` を起動します。タスクスケジューラの更新はPCが起動し、ネット接続されている必要があります。PCが9時に停止・スリープ中なら、可能な場合は次回起動時に実行されます。更新結果はこのPC上だけに保存され、公開サイトへは自動配信されません。APIキーはユーザー環境変数に保存し、GitやHTMLに入れず、ログにも記録しません。
+
+編み物ギャラリーの検証は次のコマンドで実行できます。
 
 ```powershell
 python -m unittest discover -s de12

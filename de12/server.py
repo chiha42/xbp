@@ -444,7 +444,7 @@ def main():
     host = "127.0.0.1"
     port = int(os.environ.get("PORT", "8000"))
     server = ThreadingHTTPServer((host, port), PatternHandler)
-    print(f"Serving the crochet generator at http://{host}:{port}/amigurumi.html")
+    print(f"Serving the design exercises at http://{host}:{port}/index.html")
     print("Press Ctrl+C to stop.")
     try:
         server.serve_forever()
